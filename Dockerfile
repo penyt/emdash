@@ -37,8 +37,8 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 
 # Persistent data directory
-RUN mkdir -p /app/data \
-    && chown node:node /app/data
+RUN mkdir -p /app/data /app/node_modules/.astro/sessions \
+    && chown -R node:node /app/data /app/node_modules/.astro
 
 USER node
 

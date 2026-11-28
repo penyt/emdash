@@ -16,6 +16,7 @@ services:
       EMDASH_ENCRYPTION_KEY: ${EMDASH_ENCRYPTION_KEY}
     volumes:
       - emdash-data:/app/data
+      - emdash-sessions:/app/node_modules/.astro/sessions
     expose:
       - "4321"
     networks:
@@ -39,6 +40,7 @@ services:
 
 volumes:
   emdash-data:
+  emdash-sessions:
 
 
 networks:

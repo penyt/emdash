@@ -8,6 +8,12 @@ import { Features } from "lightningcss";
 
 export default defineConfig({
 	output: "server",
+  security: {
+    allowedDomains: [
+      { hostname: "yuting.dev", protocol: "https" },
+      { hostname: "yuting.dev", protocol: "http" },
+    ],
+  },
 	adapter: node({
 		mode: "standalone",
 	}),
