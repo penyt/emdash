@@ -1,5 +1,6 @@
 services:
   emdash:
+    image: emdash:latest
     build:
       context: .
       dockerfile: Dockerfile
