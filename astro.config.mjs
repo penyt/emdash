@@ -72,6 +72,7 @@ export default defineConfig({
 			},
 		}),
 		emdash({
+      siteUrl: "https://yuting.dev",  // ADDED
 			database: sqlite({ url: "file:./data/emdash.db" }),  // CAHNGED
 			storage: local({
 				directory: "./data/uploads",   // CHANGED
