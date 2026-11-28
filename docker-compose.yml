@@ -1,0 +1,46 @@
+services:
+  emdash:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        EMDASH_SITE_URL: ${EMDASH_SITE_URL}
+    container_name: emdash
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4321
+      EMDASH_SITE_URL: ${EMDASH_SITE_URL}
+      EMDASH_ENCRYPTION_KEY: ${EMDASH_ENCRYPTION_KEY}
+    volumes:
+      - emdash-data:/app/data
+    expose:
+      - "4321"
+    networks:
+      - emdash-network
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: emdash-tunnel
+    restart: unless-stopped
+    command:
+      - tunnel
+      - --no-autoupdate
+      - run
+      - --token
+      - ${TUNNEL_TOKEN}
+    depends_on:
+      - emdash
+    networks:
+      - emdash-network
+
+
+volumes:
+  emdash-data:
+
+
+networks:
+  emdash-network:
+    driver: bridge
+
