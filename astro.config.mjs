@@ -79,7 +79,8 @@ export default defineConfig({
 			},
 		}),
 		emdash({
-      siteUrl: "https://yuting.dev",  // ADDED
+			// siteUrl comes from the EMDASH_SITE_URL environment variable
+			// (set in docker-compose.yml), so local dev runs on localhost.
 			database: sqlite({ url: "file:./data/emdash.db" }),  // CAHNGED
 			storage: local({
 				directory: "./data/uploads",   // CHANGED
