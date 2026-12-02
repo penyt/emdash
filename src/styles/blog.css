@@ -1,0 +1,238 @@
+/*
+  Shared styles for the /blog pages. Imported by the blog routes only.
+
+  `.prose` is the article body. Its type matches the Text block
+  (src/components/blocks/Text.astro); the code, table, and media rules are
+  adapted from the official blog template's prose.css, mapped onto this
+  site's tokens (--color-sunken instead of --color-fill, a system monospace
+  stack instead of a webfont).
+*/
+
+@layer base {
+	.blog-header {
+		padding-block: calc(var(--section-space) * 0.75) calc(var(--section-space) / 4);
+	}
+
+	.blog-header__title {
+		font-size: var(--font-size-h2);
+	}
+
+	.blog-header .lead {
+		max-width: 640px;
+		margin-block-start: 20px;
+	}
+
+	.blog-header__terms {
+		margin-block-start: 28px;
+	}
+
+	.post-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: 24px;
+	}
+
+	/* Pill links for tags and categories */
+	.tag-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.tag-chip {
+		display: inline-flex;
+		align-items: center;
+		min-height: 28px;
+		padding-inline: 12px;
+		border-radius: var(--radius-full);
+		background: var(--color-sunken);
+		color: var(--color-text-secondary);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+		transition:
+			background-color var(--transition-fast),
+			color var(--transition-fast);
+	}
+
+	.tag-chip:hover {
+		background: var(--color-brand-soft);
+		color: var(--color-text);
+	}
+
+	.tag-chip[aria-current] {
+		background: var(--color-brand);
+		color: var(--color-on-brand);
+	}
+
+	/* Article body */
+	.prose {
+		--prose-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+		font-size: 18px;
+		line-height: var(--leading-relaxed);
+		color: var(--color-text-secondary);
+		text-wrap: pretty;
+		overflow-wrap: break-word;
+	}
+
+	.prose > * + * {
+		margin-block-start: 1.1em;
+	}
+
+	.prose :is(h2, h3, h4) {
+		font-family: var(--font-display);
+		font-weight: var(--font-weight-display);
+		line-height: var(--leading-snug);
+		letter-spacing: var(--tracking-snug);
+		color: var(--color-text);
+		text-wrap: balance;
+		scroll-margin-top: 96px;
+	}
+
+	.prose h2 {
+		margin-block-start: 1.8em;
+		font-size: 34px;
+	}
+
+	.prose :is(h3, h4) {
+		margin-block-start: 1.5em;
+		font-size: 25px;
+	}
+
+	.prose a:where(:not([class*="emdash"])) {
+		color: var(--color-text);
+		text-decoration: underline;
+		text-decoration-color: var(--color-border-strong);
+		text-underline-offset: 3px;
+	}
+
+	.prose a:where(:not([class*="emdash"])):hover {
+		text-decoration-color: currentColor;
+	}
+
+	.prose :is(strong, b) {
+		font-weight: 600;
+		color: var(--color-text);
+	}
+
+	.prose :not(pre) > code {
+		padding: 0.15em 0.4em;
+		border-radius: var(--radius-sm);
+		background: var(--color-sunken);
+		color: var(--color-text);
+		font-family: var(--prose-mono);
+		font-size: 0.85em;
+	}
+
+	.prose :is(ul, ol) {
+		padding-inline-start: 1.4em;
+	}
+
+	.prose ul {
+		list-style: disc;
+	}
+
+	.prose ol {
+		list-style: decimal;
+	}
+
+	.prose li::marker {
+		color: var(--color-muted);
+	}
+
+	.prose li + li,
+	.prose li > :is(ul, ol) {
+		margin-block-start: 0.4em;
+	}
+
+	.prose blockquote:where(:not([class*="emdash"])) {
+		padding-inline-start: 20px;
+		border-inline-start: 2px solid var(--color-border-strong);
+		color: var(--color-text);
+	}
+
+	/* A scene break, drawn as three dots rather than a rule */
+	.prose hr {
+		margin-block: 2.5em;
+		border: 0;
+		text-align: center;
+	}
+
+	.prose hr::before {
+		content: "· · ·";
+		color: var(--color-muted);
+		letter-spacing: 0.4em;
+	}
+
+	.prose img {
+		max-width: 100%;
+		height: auto;
+		border-radius: var(--radius-lg);
+	}
+
+	.prose figcaption {
+		margin-block-start: 0.75em;
+		color: var(--color-muted);
+		font-size: 14px;
+		text-align: center;
+	}
+
+	.prose :is(.emdash-embed-video, .emdash-iframe),
+	.prose .emdash-video video {
+		overflow: hidden;
+		border-radius: var(--radius-lg);
+		background: var(--color-sunken);
+	}
+
+	.prose .emdash-table-wrapper {
+		--color-bg-subtle: color-mix(in srgb, var(--color-sunken) 50%, transparent);
+	}
+
+	@media (max-width: 640px) {
+		.prose {
+			font-size: 17px;
+		}
+
+		.prose h2 {
+			font-size: 28px;
+		}
+	}
+}
+
+/*
+  EmDash's code, button, and file blocks ship scoped, unlayered styles.
+  !important lets these few overrides win without copying their generated
+  selectors (the same approach as the official template).
+*/
+.prose .emdash-code pre {
+	padding: 1rem 1.25rem !important;
+	border-radius: var(--radius-lg) !important;
+	background: var(--color-sunken) !important;
+}
+
+.prose .emdash-code-filename + pre {
+	border-radius: 0 0 var(--radius-lg) var(--radius-lg) !important;
+}
+
+.prose .emdash-code code {
+	color: var(--color-text) !important;
+	font-family: var(--prose-mono) !important;
+	font-size: 14px !important;
+	line-height: 1.7;
+}
+
+.prose .emdash-code-filename {
+	padding: 0.5rem 1.25rem !important;
+	border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+	background: var(--color-sunken) !important;
+	color: var(--color-text-secondary) !important;
+	font-family: var(--prose-mono) !important;
+}
+
+.prose .emdash-button {
+	border-radius: var(--radius-full) !important;
+}
+
+.prose .emdash-file {
+	border-radius: var(--radius-lg) !important;
+}

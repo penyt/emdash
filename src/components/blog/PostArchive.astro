@@ -1,0 +1,71 @@
+---
+/**
+ * The post grid + pagination shared by /blog, /blog/category/*, and
+ * /blog/tag/*. The official template repeats this markup in each route;
+ * here it lives once. Tags for every post come from one batched query.
+ */
+import { getTermsForEntries, type ContentEntry, type InferCollectionData } from "emdash";
+import PostCard from "./PostCard.astro";
+import Pagination from "./Pagination.astro";
+
+interface Props {
+	posts: ContentEntry<InferCollectionData<"posts">>[];
+	basePath: string;
+	cursor?: string;
+	nextCursor?: string;
+	/** Shown when the first page has no posts */
+	emptyText: string;
+}
+
+const { posts, basePath, cursor, nextCursor, emptyText } = Astro.props;
+
+const tagsByEntry = await getTermsForEntries(
+	"posts",
+	posts.map((post) => post.data.id),
+	"tag",
+);
+---
+
+<section class="container section blog-archive">
+	{
+		posts.length > 0 ? (
+			<>
+				<div class="post-grid">
+					{posts.map((post, index) => (
+						<PostCard
+							post={post}
+							tags={(tagsByEntry.get(post.data.id) ?? []).map((tag) => ({
+								slug: tag.slug,
+								label: tag.label,
+							}))}
+							priority={index === 0 && !cursor}
+						/>
+					))}
+				</div>
+				<Pagination basePath={basePath} cursor={cursor} nextCursor={nextCursor} />
+			</>
+		) : (
+			<div class="empty-state">
+				<h2 class="empty-state__title display">{cursor ? "No more posts" : "Nothing here yet"}</h2>
+				<p class="lead">{cursor ? "You have reached the end of the list." : emptyText}</p>
+				{cursor && (
+					<div class="actions">
+						<a href={basePath} class="btn btn-secondary">
+							Back to the first page
+						</a>
+					</div>
+				)}
+			</div>
+		)
+	}
+</section>
+
+<style>
+	.blog-archive {
+		padding-block-start: calc(var(--section-space) / 4);
+	}
+
+	.empty-state {
+		margin-inline: auto;
+	}
+</style>

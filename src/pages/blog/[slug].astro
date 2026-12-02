@@ -1,0 +1,341 @@
+---
+/**
+ * /blog/{slug} — one post.
+ * Ported from the official blog template's src/pages/posts/[slug].astro:
+ * the same queries (entry, SEO, bylines, tags, related posts), comments, and
+ * the sidebar widget area. The markup and styles are rebuilt on this site's
+ * layout classes; the template's script-built table of contents is left out.
+ */
+import { decodeSlug, getEmDashCollection, getEmDashEntry, getSeoMeta } from "emdash";
+import { Image, PortableText, WidgetArea } from "emdash/ui";
+import { CommentForm, Comments } from "emdash/ui/comments";
+import Base from "../../layouts/Base.astro";
+import Byline from "../../components/blog/Byline.astro";
+import PostCard from "../../components/blog/PostCard.astro";
+import { formatDate } from "../../utils/locale";
+import { getReadingTime } from "../../utils/reading-time";
+import "../../styles/blog.css";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: post, cacheHint } = await getEmDashEntry("posts", slug);
+if (!post) return Astro.rewrite("/404");
+
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+/** Absolute URL of an image field, for the share image fallback. */
+function imageUrl(img: unknown): string | undefined {
+	if (!img || typeof img !== "object") return undefined;
+	const image = img as Record<string, unknown>;
+	if (typeof image.src === "string" && image.src) {
+		try {
+			return new URL(image.src, Astro.url.origin).href;
+		} catch {
+			return undefined;
+		}
+	}
+	const meta = image.meta as Record<string, unknown> | undefined;
+	const storageKey =
+		(typeof meta?.storageKey === "string" ? meta.storageKey : undefined) ||
+		(typeof image.id === "string" ? image.id : undefined);
+	return storageKey ? `${Astro.url.origin}/_emdash/api/media/file/${storageKey}` : undefined;
+}
+
+const seo = getSeoMeta(post, {
+	siteUrl: Astro.url.origin,
+	path: `/blog/${post.id}`,
+	defaultDescription: post.data.excerpt?.trim() || undefined,
+	defaultOgImage: imageUrl(post.data.featured_image),
+});
+
+const bylines = post.data.bylines ?? [];
+const readingTime = getReadingTime(post.data.content);
+const categories = post.data.terms?.category ?? [];
+const tags = post.data.terms?.tag ?? [];
+const publishedAt = post.data.publishedAt ?? null;
+
+// A few recent posts to read next, skipping this one.
+const { entries: recentPosts, cacheHint: recentCacheHint } = await getEmDashCollection("posts", {
+	orderBy: { published_at: "desc" },
+	limit: 4,
+});
+if (Astro.cache?.enabled) Astro.cache.set(recentCacheHint);
+const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
+---
+
+<Base
+	title={seo.title}
+	pageTitle={post.data.title}
+	description={seo.description}
+	image={seo.ogImage}
+	canonical={seo.canonical}
+	robots={seo.robots}
+	type="article"
+	publishedTime={publishedAt?.toISOString() ?? null}
+	modifiedTime={post.data.updatedAt?.toISOString() ?? null}
+	content={{ collection: "posts", id: post.data.id, slug: post.id }}
+>
+	<article>
+		<header class="container post-header">
+			<div class="post-header__inner">
+				<p class="post-header__crumbs">
+					<a href="/blog" class="text-link">Blog</a>
+					{
+						categories.map((category) => (
+							<>
+								<span aria-hidden="true">/</span>
+								<a href={`/blog/category/${category.slug}`} class="text-link">
+									{category.label}
+								</a>
+							</>
+						))
+					}
+				</p>
+				<h1 class="display post-header__title" {...post.edit.title}>{post.data.title}</h1>
+				{
+					post.data.excerpt && (
+						<p class="lead post-header__lead" {...post.edit.excerpt}>
+							{post.data.excerpt}
+						</p>
+					)
+				}
+				<div class="post-header__meta">
+					<Byline bylines={bylines} size="md" />
+					<p class="post-header__dateline">
+						{
+							publishedAt && (
+								<time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, "long")}</time>
+							)
+						}
+						<span>{readingTime} min read</span>
+					</p>
+				</div>
+			</div>
+		</header>
+
+		{
+			post.data.featured_image && (
+				<div class="container post-hero">
+					<div class="media settle post-hero__media" {...post.edit.featured_image}>
+						<div class="media__img">
+							<Image
+								image={post.data.featured_image}
+								sizes="(min-width: 1248px) 1200px, 92vw"
+								priority
+							/>
+						</div>
+					</div>
+				</div>
+			)
+		}
+
+		<div class="container section post-layout">
+			<div class="post-main">
+				<div class="prose">
+					<PortableText value={post.data.content} />
+				</div>
+
+				{
+					tags.length > 0 && (
+						<ul class="tag-list post-tags" aria-label="Tags">
+							{tags.map((tag) => (
+								<li>
+									<a href={`/blog/tag/${tag.slug}`} class="tag-chip">
+										{tag.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					)
+				}
+
+				<section class="card post-comments" aria-labelledby="comments-title">
+					<h2 id="comments-title" class="post-comments__title">Discussion</h2>
+					<Comments collection="posts" contentId={post.data.id} threaded />
+					<CommentForm collection="posts" contentId={post.data.id} />
+				</section>
+			</div>
+
+			<aside class="post-aside" aria-label="More from the blog">
+				<WidgetArea name="sidebar" class="post-widgets" />
+			</aside>
+		</div>
+	</article>
+
+	{
+		otherPosts.length > 0 && (
+			<section class="container section" aria-labelledby="continue-reading">
+				<div class="related__head">
+					<h2 id="continue-reading" class="section-headline">
+						Continue reading
+					</h2>
+					<a href="/blog" class="text-link">
+						All posts →
+					</a>
+				</div>
+				<div class="post-grid">
+					{otherPosts.map((p) => (
+						<PostCard post={p} headingLevel={3} />
+					))}
+				</div>
+			</section>
+		)
+	}
+</Base>
+
+<style>
+	.post-header {
+		padding-block: calc(var(--section-space) * 0.75) 40px;
+	}
+
+	.post-header__inner {
+		max-width: 860px;
+	}
+
+	.post-header__crumbs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		color: var(--color-muted);
+		font-size: 14px;
+	}
+
+	.post-header__crumbs .text-link {
+		font-size: 14px;
+		color: var(--color-text-secondary);
+	}
+
+	.post-header__title {
+		margin-block-start: 20px;
+		font-size: clamp(42px, 5.6vw, 76px);
+	}
+
+	.post-header__lead {
+		margin-block-start: 24px;
+		max-width: 720px;
+	}
+
+	.post-header__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 24px;
+		margin-block-start: 32px;
+	}
+
+	.post-header__dateline {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 8px;
+		color: var(--color-muted);
+		font-size: 14px;
+	}
+
+	.post-header__dateline > :not(:last-child)::after {
+		content: "·";
+		margin-inline-start: 8px;
+	}
+
+	.post-hero__media {
+		aspect-ratio: 16 / 9;
+	}
+
+	.post-hero__media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.post-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 68ch) minmax(0, 300px);
+		justify-content: space-between;
+		gap: 64px;
+	}
+
+	.post-main {
+		min-width: 0;
+	}
+
+	.post-tags {
+		margin-block-start: 40px;
+	}
+
+	.post-comments {
+		margin-block-start: 56px;
+		padding: clamp(20px, 3vw, 32px);
+	}
+
+	.post-comments__title {
+		margin-block-end: 16px;
+		font-family: var(--font-heading);
+		font-size: 20px;
+		font-weight: var(--font-weight-heading);
+	}
+
+	.post-aside {
+		position: sticky;
+		top: 104px;
+		align-self: start;
+	}
+
+	/* Widget markup comes from EmDash, so these selectors are global */
+	.post-aside :global(.post-widgets) {
+		display: grid;
+		gap: 32px;
+	}
+
+	.post-aside :global(.widget__title) {
+		margin-block-end: 12px;
+		font-family: var(--font-heading);
+		font-size: 14px;
+		font-weight: var(--font-weight-heading);
+		color: var(--color-muted);
+	}
+
+	.post-aside :global(.widget ul) {
+		display: grid;
+		gap: 12px;
+	}
+
+	.post-aside :global(.widget a) {
+		color: var(--color-text);
+		font-size: 15px;
+		font-weight: 500;
+		line-height: 1.4;
+		text-decoration: none;
+	}
+
+	.post-aside :global(.widget a:hover) {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.post-aside :global(.widget time) {
+		display: block;
+		margin-block-start: 2px;
+		color: var(--color-muted);
+		font-size: 13px;
+	}
+
+	.related__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: 16px;
+		margin-block-end: 40px;
+	}
+
+	@media (max-width: 960px) {
+		.post-layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 48px;
+		}
+
+		.post-aside {
+			position: static;
+		}
+	}
+</style>

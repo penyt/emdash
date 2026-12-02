@@ -1,0 +1,6 @@
+---
+// EmDash's built-in Categories widget links to /category/{slug}. The blog's
+// category pages live under /blog, so forward those links there.
+const slug = encodeURIComponent(Astro.params.slug ?? "");
+return Astro.redirect(`/blog/category/${slug}${Astro.url.search}`, 301);
+---

@@ -1,0 +1,54 @@
+---
+/**
+ * Cursor pagination for post lists. Ported from the official blog template,
+ * restyled with this site's `.btn` buttons.
+ */
+import { Icon } from "astro-iconset/components";
+
+interface Props {
+	/** Path of the first page, e.g. "/blog" */
+	basePath: string;
+	cursor?: string;
+	nextCursor?: string;
+}
+
+const { basePath, cursor, nextCursor } = Astro.props;
+---
+
+{
+	(cursor || nextCursor) && (
+		<nav class="pagination actions" aria-label="Pagination">
+			{cursor && (
+				<a href={basePath} class="btn btn-secondary">
+					<Icon name="ph:arrow-left" aria-hidden="true" class="arrow arrow--back" />
+					First page
+				</a>
+			)}
+			{nextCursor && (
+				<a
+					href={`${basePath}?cursor=${encodeURIComponent(nextCursor)}`}
+					class="btn btn-secondary pagination__next"
+				>
+					Next page
+					<Icon name="ph:arrow-right" aria-hidden="true" class="arrow" />
+				</a>
+			)}
+		</nav>
+	)
+}
+
+<style>
+	.pagination {
+		justify-content: space-between;
+		margin-block-start: 48px;
+	}
+
+	.pagination__next {
+		margin-inline-start: auto;
+	}
+
+	/* The shared hover nudge moves arrows forward; a back arrow moves back */
+	.btn:hover .arrow--back {
+		translate: -2px 0;
+	}
+</style>

@@ -1,0 +1,6 @@
+---
+// EmDash's built-in Tags widget links to /tag/{slug}. The blog's tag pages
+// live under /blog, so forward those links there.
+const slug = encodeURIComponent(Astro.params.slug ?? "");
+return Astro.redirect(`/blog/tag/${slug}${Astro.url.search}`, 301);
+---

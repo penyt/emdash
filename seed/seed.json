@@ -595,6 +595,96 @@
 					}
 				}
 			]
+		},
+		{
+			"slug": "posts",
+			"label": "Posts",
+			"labelSingular": "Post",
+			"urlPattern": "/blog/{slug}",
+			"supports": [
+				"drafts",
+				"revisions",
+				"preview",
+				"search",
+				"seo"
+			],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "Featured Image",
+					"type": "image"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt",
+					"type": "text"
+				}
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": true,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "product",
+					"label": "Product"
+				},
+				{
+					"slug": "field-notes",
+					"label": "Field notes"
+				}
+			]
+		},
+		{
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": [
+				"posts"
+			],
+			"terms": [
+				{
+					"slug": "hvac",
+					"label": "HVAC"
+				},
+				{
+					"slug": "reporting",
+					"label": "Reporting"
+				},
+				{
+					"slug": "retrofits",
+					"label": "Retrofits"
+				}
+			]
+		}
+	],
+	"bylines": [
+		{
+			"id": "byline-team",
+			"slug": "halden-team",
+			"displayName": "Halden Team"
 		}
 	],
 	"menus": [
@@ -616,6 +706,11 @@
 					"type": "custom",
 					"label": "Customers",
 					"url": "/#customers"
+				},
+				{
+					"type": "custom",
+					"label": "Blog",
+					"url": "/blog"
 				},
 				{
 					"type": "custom",
@@ -651,6 +746,7 @@
 			"items": [
 				{ "type": "custom", "label": "Customers", "url": "/#customers" },
 				{ "type": "custom", "label": "FAQ", "url": "/#faq" },
+				{ "type": "custom", "label": "Blog", "url": "/blog" },
 				{ "type": "custom", "label": "Contact", "url": "/contact" }
 			]
 		},
@@ -661,6 +757,25 @@
 				{ "type": "custom", "label": "Talk to sales", "url": "mailto:sales@halden.example" },
 				{ "type": "custom", "label": "Support", "url": "mailto:support@halden.example" },
 				{ "type": "custom", "label": "Email us", "url": "mailto:hello@halden.example" }
+			]
+		}
+	],
+	"widgetAreas": [
+		{
+			"name": "sidebar",
+			"label": "Blog sidebar",
+			"description": "Shown beside each blog post",
+			"widgets": [
+				{
+					"type": "component",
+					"componentId": "core:recent-posts",
+					"title": "Recent posts",
+					"props": {
+						"count": 5,
+						"showDate": true,
+						"urlTemplate": "/blog/:slug"
+					}
+				}
 			]
 		}
 	],
@@ -1013,6 +1128,182 @@
 								}
 							]
 						}
+					]
+				}
+			}
+		],
+		"posts": [
+			{
+				"id": "post-overnight-baseload",
+				"slug": "what-your-building-does-at-3am",
+				"status": "published",
+				"data": {
+					"title": "What your building does at 3 a.m.",
+					"excerpt": "Overnight baseload is the cheapest energy to cut and the easiest to miss. Here is how we find it.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "a1",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a1s",
+									"text": "Most commercial buildings spend between a quarter and a third of their electricity while nobody is inside. Air handlers on fixed schedules, lighting circuits that were never zoned, server rooms cooled to office temperature.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"_key": "a2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a2s",
+									"text": "Where the load hides",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "a3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a3s",
+									"text": "Halden compares each meter's overnight floor against the same hours on a holiday. The gap is almost always one of three things: a schedule that drifted after daylight saving, a bypassed occupancy sensor, or equipment left in manual override after maintenance.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"_key": "a4",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a4s",
+									"text": "What to do first",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "a5",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "a5s",
+									"text": "Start with the schedules. In the portfolios we monitor, correcting HVAC start and stop times removes about half of the excess baseload in the first month, with no capital spend.",
+									"marks": []
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-team"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"field-notes"
+					],
+					"tag": [
+						"hvac"
+					]
+				}
+			},
+			{
+				"id": "post-reporting-season",
+				"slug": "reporting-season-without-spreadsheets",
+				"status": "published",
+				"data": {
+					"title": "Reporting season without the spreadsheets",
+					"excerpt": "Automated CSRD and GRESB exports now pull straight from metered data, with every figure traceable to its source.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "b1",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b1s",
+									"text": "Every spring, sustainability teams rebuild the same spreadsheet: meter exports, utility bills, floor areas, and a column of manual corrections nobody can explain a year later.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"_key": "b2",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b2s",
+									"text": "What changed",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "b3",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b3s",
+									"text": "Halden now produces CSRD and GRESB tables directly from the readings it already collects. Each figure links back to the meters and the date range behind it, so an auditor can follow the trail without asking for the working file.",
+									"marks": []
+								}
+							]
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"_key": "b4",
+							"markDefs": [],
+							"children": [
+								{
+									"_type": "span",
+									"_key": "b4s",
+									"text": "Gaps in the data are flagged rather than filled silently. You decide whether an estimate is acceptable, and the report records that decision.",
+									"marks": []
+								}
+							]
+						}
+					]
+				},
+				"bylines": [
+					{
+						"byline": "byline-team"
+					}
+				],
+				"taxonomies": {
+					"category": [
+						"product"
+					],
+					"tag": [
+						"reporting"
 					]
 				}
 			}

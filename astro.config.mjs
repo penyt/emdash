@@ -39,6 +39,7 @@ export default defineConfig({
 			// not the full @iconify-json/ph set.
 			include: {
 				ph: [
+					"arrow-left",
 					"arrow-right",
 					"bell-simple",
 					"buildings",

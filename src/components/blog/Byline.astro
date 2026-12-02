@@ -1,0 +1,110 @@
+---
+/**
+ * Post authors. Ported from the official blog template's Byline component;
+ * the avatar uses this site's `.avatar` initials circle.
+ */
+import type { ContentBylineCredit } from "emdash";
+
+interface Props {
+	bylines: ContentBylineCredit[];
+	/** How many names to spell out before collapsing the rest into "+N" */
+	max?: number;
+	size?: "sm" | "md";
+}
+
+const { bylines, max = 2, size = "sm" } = Astro.props;
+
+const WHITESPACE = /\s+/;
+
+const people = bylines.map(({ byline, roleLabel }) => ({
+	name: byline.displayName,
+	role: roleLabel,
+	src: byline.avatarStorageKey
+		? (Astro.locals.emdash?.getPublicMediaUrl?.(byline.avatarStorageKey) ??
+			`/_emdash/api/media/file/${byline.avatarStorageKey.split("/").map(encodeURIComponent).join("/")}`)
+		: null,
+	initials: byline.displayName
+		.split(WHITESPACE)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((word) => [...word][0]?.toUpperCase() ?? "")
+		.join(""),
+}));
+const shown = people.slice(0, max).map((person) => person.name);
+const hidden = people.slice(max).map((person) => person.name);
+---
+
+{
+	people.length > 0 && (
+		<span class:list={["byline", `byline--${size}`]}>
+			<span class="byline__avatars" aria-hidden="true">
+				{people.slice(0, 3).map((person) =>
+					person.src ? (
+						<img
+							src={person.src}
+							alt=""
+							class="avatar byline__avatar"
+							loading="lazy"
+							decoding="async"
+						/>
+					) : (
+						<span class="avatar byline__avatar">{person.initials}</span>
+					),
+				)}
+			</span>
+			<span class="byline__names">
+				{shown.map((name, index) => (
+					<>
+						{index > 0 && (index === shown.length - 1 && hidden.length === 0 ? " and " : ", ")}
+						{name}
+					</>
+				))}
+				{hidden.length > 0 && <span title={hidden.join(", ")}> +{hidden.length}</span>}
+			</span>
+		</span>
+	)
+}
+
+<style>
+	.byline {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--color-text);
+	}
+
+	.byline__avatars {
+		display: flex;
+		flex: none;
+	}
+
+	.byline__avatar {
+		object-fit: cover;
+		box-shadow: 0 0 0 2px var(--color-surface);
+	}
+
+	.byline__avatar + .byline__avatar {
+		margin-inline-start: -8px;
+	}
+
+	.byline--sm .byline__avatar {
+		width: 28px;
+		height: 28px;
+		font-size: 11px;
+	}
+
+	.byline--md .byline__avatar {
+		width: 40px;
+		height: 40px;
+		font-size: 13px;
+	}
+
+	.byline__names {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+</style>
