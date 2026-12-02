@@ -2,54 +2,108 @@
 /**
  * /blog — every published post, newest first.
  * Ported from the official blog template's src/pages/posts/index.astro.
+ *
+ * The intro above the list is editable in the CMS: it renders the blocks of
+ * the page with the slug "blog" (usually a centred Hero), the same way "/"
+ * renders the "home" page. Without that page, the heading falls back to
+ * "Blog". The page's SEO panel sets this route's title, description, and
+ * share image.
  */
-import { getEmDashCollection, getTaxonomyTermsWithCacheHint } from "emdash";
+import { getEmDashCollection, getEmDashEntry, getSeoMeta, getTaxonomyTermsWithCacheHint } from "emdash";
 import Base from "../../layouts/Base.astro";
+import MarketingBlocks from "../../components/MarketingBlocks.astro";
 import PostArchive from "../../components/blog/PostArchive.astro";
+import { heroSeoDefaults } from "../../utils/page";
 import "../../styles/blog.css";
 
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const [{ entries: posts, cacheHint, nextCursor }, categories] = await Promise.all([
-	getEmDashCollection("posts", {
-		orderBy: { published_at: "desc" },
-		limit: 12,
-		cursor,
-	}),
-	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
-]);
+const [{ entry: page, cacheHint: pageCacheHint }, { entries: posts, cacheHint, nextCursor }, categories] =
+	await Promise.all([
+		getEmDashEntry("pages", "blog"),
+		getEmDashCollection("posts", {
+			orderBy: { published_at: "desc" },
+			limit: 12,
+			cursor,
+		}),
+		getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	]);
 
 if (Astro.cache?.enabled) {
+	Astro.cache.set(pageCacheHint);
 	Astro.cache.set(cacheHint);
 	Astro.cache.set(categories.cacheHint);
 }
+
+const blocks = page?.data.content ?? [];
+const hero = blocks.find((block) => block._type === "marketing_hero");
+const title = page?.data.title || "Blog";
+const seo = page
+	? getSeoMeta(page, {
+			siteUrl: Astro.url.origin,
+			path: "/blog",
+			...heroSeoDefaults(blocks, Astro.url.origin),
+		})
+	: null;
 ---
 
-<Base title="Blog" description="Notes, product updates, and field reports.">
-	<header class="container blog-header">
-		<p class="eyebrow">Blog</p>
-		<h1 class="display blog-header__title">Notes from the field</h1>
-		<p class="lead">Product updates and what we learn from the buildings we monitor.</p>
-		{
-			categories.data.length > 0 && (
-				<nav class="blog-header__terms" aria-label="Categories">
-					<ul class="tag-list">
+<Base
+	title={seo?.title ?? title}
+	pageTitle={title}
+	description={seo?.description}
+	image={seo?.ogImage}
+	canonical={seo?.canonical}
+	robots={seo?.robots}
+	content={page ? { collection: "pages", id: page.data.id, slug: page.id } : undefined}
+>
+	{
+		!hero && (
+			<header class="container blog-header">
+				<h1 class="display blog-header__title" {...(page?.edit.title ?? {})}>
+					{title}
+				</h1>
+				{!page && Astro.locals.user && (
+					<p class="lead">
+						Create a page with the slug “blog” to replace this heading with your own blocks.{" "}
+						<a href="/_emdash/admin/content/pages/new" class="text-link">
+							Create page
+						</a>
+					</p>
+				)}
+			</header>
+		)
+	}
+
+	{
+		blocks.length > 0 && (
+			<div class="page-blocks" {...page?.edit.content}>
+				<MarketingBlocks value={blocks} />
+			</div>
+		)
+	}
+
+	{
+		categories.data.length > 0 && (
+			<nav
+				class:list={["container", "blog-categories", { "blog-categories--center": hero?.centered }]}
+				aria-label="Categories"
+			>
+				<ul class="tag-list">
+					<li>
+						<a href="/blog" class="tag-chip" aria-current="page">
+							All posts
+						</a>
+					</li>
+					{categories.data.map((category) => (
 						<li>
-							<a href="/blog" class="tag-chip" aria-current="page">
-								All posts
+							<a href={`/blog/category/${category.slug}`} class="tag-chip">
+								{category.label}
 							</a>
 						</li>
-						{categories.data.map((category) => (
-							<li>
-								<a href={`/blog/category/${category.slug}`} class="tag-chip">
-									{category.label}
-								</a>
-							</li>
-						))}
-					</ul>
-				</nav>
-			)
-		}
-	</header>
+					))}
+				</ul>
+			</nav>
+		)
+	}
 
 	<PostArchive
 		posts={posts}
@@ -59,3 +113,18 @@ if (Astro.cache?.enabled) {
 		emptyText="Published posts will show up here."
 	/>
 </Base>
+
+<style>
+	.blog-categories {
+		padding-block-start: 8px;
+	}
+
+	/* Below a hero, which has no bottom padding of its own without a photo */
+	.page-blocks + .blog-categories {
+		padding-block-start: clamp(28px, 3.5vw, 44px);
+	}
+
+	.blog-categories--center .tag-list {
+		justify-content: center;
+	}
+</style>

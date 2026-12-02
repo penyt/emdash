@@ -1130,6 +1130,25 @@
 						}
 					]
 				}
+			},
+			{
+				"id": "blog",
+				"slug": "blog",
+				"status": "published",
+				"data": {
+					"title": "Blog",
+					"content": [
+						{
+							"_type": "marketing_hero",
+							"_version": 1,
+							"_key": "blog-hero",
+							"eyebrow": "Blog",
+							"headline": "Notes from the field.",
+							"subheadline": "Product updates and what we learn from the buildings we monitor.",
+							"centered": true
+						}
+					]
+				}
 			}
 		],
 		"posts": [
