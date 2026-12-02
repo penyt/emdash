@@ -15,7 +15,11 @@ services:
       EMDASH_SITE_URL: ${EMDASH_SITE_URL}
       EMDASH_ENCRYPTION_KEY: ${EMDASH_ENCRYPTION_KEY}
     volumes:
-      - emdash-data:/app/data
+      # Database and uploads live in ./data on the host, the same layout as
+      # local dev, so they can be backed up or rsynced directly. The container
+      # runs as the node user (uid 1000), which must own the folder:
+      #   mkdir -p data/uploads && sudo chown -R 1000:1000 data
+      - ./data:/app/data
       - emdash-sessions:/app/node_modules/.astro/sessions
     expose:
       - "4321"
@@ -39,7 +43,6 @@ services:
 
 
 volumes:
-  emdash-data:
   emdash-sessions:
 
 
