@@ -557,6 +557,87 @@
 					]
 				}
 			]
+		},
+		{
+			"slug": "marketing_cards",
+			"label": "Cards",
+			"description": "Cards with a title, logo, highlights and a link, in rows of up to three",
+			"icon": "rocket-launch",
+			"category": "Marketing",
+			"currentVersion": 1,
+			"versions": [
+				{
+					"version": 1,
+					"fields": [
+						{
+							"slug": "headline",
+							"label": "Headline",
+							"type": "string"
+						},
+						{
+							"slug": "cards",
+							"label": "Cards",
+							"type": "repeater",
+							"required": true,
+							"validation": {
+								"minItems": 1,
+								"maxItems": 12,
+								"subFields": [
+									{
+										"slug": "name",
+										"label": "Title",
+										"type": "string",
+										"required": true
+									},
+									{
+										"slug": "kind",
+										"label": "Kind, for example iOS app",
+										"type": "string"
+									},
+									{
+										"slug": "logo",
+										"label": "Logo",
+										"type": "image"
+									},
+									{
+										"slug": "description",
+										"label": "Description (leave a blank line between paragraphs)",
+										"type": "text"
+									},
+									{
+										"slug": "points",
+										"label": "Highlights (one per line)",
+										"type": "text"
+									},
+									{
+										"slug": "link_label",
+										"label": "Button text",
+										"type": "string"
+									},
+									{
+										"slug": "link_url",
+										"label": "Button link (starts with /, https://, mailto:, tel: or #)",
+										"type": "url"
+									},
+									{
+										"slug": "highlighted",
+										"label": "Highlight this card",
+										"type": "boolean"
+									}
+								]
+							}
+						},
+						{
+							"slug": "anchor_id",
+							"label": "Section ID (lowercase, for links like /#cards)",
+							"type": "string",
+							"validation": {
+								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
+							}
+						}
+					]
+				}
+			]
 		}
 	],
 	"collections": [
@@ -589,7 +670,8 @@
 							"marketing_stats",
 							"marketing_cta",
 							"marketing_contact",
-							"marketing_text"
+							"marketing_text",
+							"marketing_cards"
 						],
 						"maxItems": 20
 					}

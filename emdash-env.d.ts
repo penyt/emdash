@@ -153,7 +153,18 @@ export interface PageContentMarketingTextV1Block {
 
 export type PageContentMarketingTextBlock = PageContentMarketingTextV1Block;
 
-export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock;
+export interface PageContentMarketingCardsV1Block {
+  _type: "marketing_cards";
+  _version: 1;
+  _key: string;
+  "headline"?: string | null;
+  "cards": { "name": string; "kind"?: string | null; "logo"?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } } | null; "description"?: string | null; "points"?: string | null; "link_label"?: string | null; "link_url"?: string | null; "highlighted"?: boolean | null }[];
+  "anchor_id"?: string | null;
+}
+
+export type PageContentMarketingCardsBlock = PageContentMarketingCardsV1Block;
+
+export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock | PageContentMarketingCardsBlock;
 
 export interface Page {
   id: string;

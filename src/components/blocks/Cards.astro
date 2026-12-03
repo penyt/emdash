@@ -1,0 +1,196 @@
+---
+/**
+ * Cards block: the Pricing block's cards, reworked as general-purpose cards
+ * (projects, products, services). The plan name becomes a small kind label,
+ * the price becomes the title in the display serif, and the badge pill
+ * becomes a logo. Unlike Pricing, it holds up to twelve cards, and the
+ * button is optional.
+ */
+import { Icon } from "astro-iconset/components";
+import { sanitizeHref } from "emdash";
+import { Image, type BlockComponentProps } from "emdash/ui";
+import type { PageContentBlock } from "../../../emdash-env";
+import { toParagraphs } from "../../utils/text";
+
+type CardsBlock = Extract<PageContentBlock, { _type: "marketing_cards" }>;
+type Props = BlockComponentProps<CardsBlock>;
+
+const { value } = Astro.props;
+const { anchor_id, headline, cards: rawCards } = value;
+const NameHeading = headline ? "h3" : "h2";
+
+const cards = rawCards.map((card) => {
+	const linkLabel = card.link_label?.trim();
+	const linkUrl = card.link_url ? sanitizeHref(card.link_url) : undefined;
+	return {
+		...card,
+		kind: card.kind?.trim() || undefined,
+		description: toParagraphs(card.description),
+		points: (card.points ?? "")
+			.split("\n")
+			.map((s) => s.trim())
+			.filter(Boolean),
+		link: linkLabel && linkUrl ? { label: linkLabel, url: linkUrl } : undefined,
+	};
+});
+---
+
+<section id={anchor_id || undefined} class="container section">
+	{
+		headline && (
+			<header class="section-header section-header--center">
+				<h2 class="section-headline">{headline}</h2>
+			</header>
+		)
+	}
+	<ul class:list={["cards", { "cards--single": cards.length === 1 }]} role="list">
+		{
+			cards.map((card) => (
+				<li class:list={["card", "card-item", { "card-item--highlighted": card.highlighted }]}>
+					{(card.kind || card.logo) && (
+						<div class="card-item__head">
+							{card.kind && <p class="card-item__kind">{card.kind}</p>}
+							{card.logo && (
+								<span class="card-item__logo">
+									<Image image={card.logo} alt="" sizes="96px" />
+								</span>
+							)}
+						</div>
+					)}
+					<NameHeading class="display card-item__name">{card.name}</NameHeading>
+					{card.description.map((paragraph) => (
+						<p class="card-item__description">{paragraph}</p>
+					))}
+					{card.points.length > 0 && (
+						<ul class="card-item__points" role="list">
+							{card.points.map((point) => (
+								<li>
+									<span class="tick" aria-hidden="true">
+										<Icon name="ph:check" />
+									</span>
+									{point}
+								</li>
+							))}
+						</ul>
+					)}
+					{card.link && (
+						<div class="card-item__action">
+							<a
+								href={card.link.url}
+								class:list={["btn", "btn-lg", card.highlighted ? "btn-light" : "btn-secondary"]}
+							>
+								{card.link.label}
+							</a>
+						</div>
+					)}
+				</li>
+			))
+		}
+	</ul>
+</section>
+
+<style>
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		align-items: stretch;
+		gap: 16px;
+		list-style: none;
+	}
+
+	.cards--single {
+		max-width: 440px;
+		margin-inline: auto;
+	}
+
+	.card-item {
+		display: flex;
+		flex-direction: column;
+		padding: 32px;
+		border-radius: 24px;
+	}
+
+	.card-item__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		/* The logo height, so names line up across cards with and without one */
+		min-height: 44px;
+		margin-block-end: 20px;
+	}
+
+	.card-item__kind {
+		font-size: 15px;
+		line-height: 1.4;
+		color: var(--color-text-secondary);
+	}
+
+	.card-item__logo {
+		display: inline-flex;
+		flex-shrink: 0;
+		margin-inline-start: auto;
+	}
+
+	/* Original colours, at a fixed height: app icons sit as rounded squares,
+	   wider wordmarks keep their proportions up to 120px */
+	.card-item__logo :global(img) {
+		width: auto;
+		max-width: 120px;
+		height: 44px;
+		object-fit: contain;
+		border-radius: 10px;
+	}
+
+	.card-item__name {
+		font-size: clamp(44px, 4.2vw, 58px);
+		line-height: 1.05;
+		overflow-wrap: anywhere;
+	}
+
+	.card-item__description {
+		margin-block-start: 16px;
+		font-size: 15px;
+		line-height: 1.55;
+		color: var(--color-text-secondary);
+		text-wrap: pretty;
+	}
+
+	.card-item__points {
+		display: grid;
+		gap: 12px;
+		margin-block-start: 28px;
+		list-style: none;
+	}
+
+	.card-item__points li {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		font-size: 14.5px;
+		color: var(--color-text-secondary);
+	}
+
+	.card-item__action {
+		margin-block-start: auto;
+		padding-block-start: 32px;
+	}
+
+	.card-item__action .btn {
+		width: 100%;
+	}
+
+	.card-item--highlighted {
+		background: var(--glow-dusk), var(--color-night);
+		color: var(--color-on-night);
+	}
+
+	.card-item--highlighted :is(.card-item__kind, .card-item__description, .card-item__points li) {
+		color: var(--color-on-night-muted);
+	}
+
+	.card-item--highlighted .tick {
+		background: rgb(255 255 255 / 0.12);
+		color: var(--color-on-night);
+	}
+</style>
