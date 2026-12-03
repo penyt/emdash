@@ -6,7 +6,13 @@
  * the sidebar widget area. The markup and styles are rebuilt on this site's
  * layout classes; the template's script-built table of contents is left out.
  */
-import { decodeSlug, getEmDashCollection, getEmDashEntry, getSeoMeta } from "emdash";
+import {
+	decodeSlug,
+	getCollectionInfo,
+	getEmDashCollection,
+	getEmDashEntry,
+	getSeoMeta,
+} from "emdash";
 import { Image, PortableText, WidgetArea } from "emdash/ui";
 import { CommentForm, Comments } from "emdash/ui/comments";
 import Base from "../../layouts/Base.astro";
@@ -54,6 +60,11 @@ const readingTime = getReadingTime(post.data.content);
 const categories = post.data.terms?.category ?? [];
 const tags = post.data.terms?.tag ?? [];
 const publishedAt = post.data.publishedAt ?? null;
+
+// Comments are switched on or off for the whole Posts collection in the
+// admin (Content Types → Posts). EmDash's comment components render nothing
+// when they're off, so the card around them is skipped too.
+const commentsEnabled = (await getCollectionInfo("posts"))?.commentsEnabled ?? false;
 
 // A few recent posts to read next, skipping this one.
 const { entries: recentPosts, cacheHint: recentCacheHint } = await getEmDashCollection("posts", {
@@ -150,11 +161,17 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 					)
 				}
 
-				<section class="card post-comments" aria-labelledby="comments-title">
-					<h2 id="comments-title" class="post-comments__title">Discussion</h2>
-					<Comments collection="posts" contentId={post.data.id} threaded />
-					<CommentForm collection="posts" contentId={post.data.id} />
-				</section>
+				{
+					commentsEnabled && (
+						<section class="card post-comments" aria-labelledby="comments-title">
+							<h2 id="comments-title" class="post-comments__title">
+								Discussion
+							</h2>
+							<Comments collection="posts" contentId={post.data.id} threaded />
+							<CommentForm collection="posts" contentId={post.data.id} />
+						</section>
+					)
+				}
 			</div>
 
 			<aside class="post-aside" aria-label="More from the blog">
