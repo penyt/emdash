@@ -35,7 +35,7 @@
 									},
 									{
 										"slug": "kind",
-										"label": "Kind, for example iOS app",
+										"label": "Kind (eg. iOS app)",
 										"type": "string"
 									},
 									{

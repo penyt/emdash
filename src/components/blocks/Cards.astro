@@ -1,10 +1,10 @@
 ---
 /**
  * Cards block: the Pricing block's cards, reworked as general-purpose cards
- * (projects, products, services). The plan name becomes a small kind label,
- * the price becomes the title in the display serif, and the badge pill
- * becomes a logo. Unlike Pricing, it holds up to twelve cards, and the
- * button is optional.
+ * (projects, products, services). The price becomes the title in the
+ * display serif, the period beside it becomes a small kind label, and the
+ * badge pill becomes a logo as tall as the title line. Unlike Pricing, it
+ * holds up to twelve cards, and the button is optional.
  */
 import { Icon } from "astro-iconset/components";
 import { sanitizeHref } from "emdash";
@@ -47,17 +47,17 @@ const cards = rawCards.map((card) => {
 		{
 			cards.map((card) => (
 				<li class:list={["card", "card-item", { "card-item--highlighted": card.highlighted }]}>
-					{(card.kind || card.logo) && (
-						<div class="card-item__head">
-							{card.kind && <p class="card-item__kind">{card.kind}</p>}
-							{card.logo && (
-								<span class="card-item__logo">
-									<Image image={card.logo} alt="" sizes="96px" />
-								</span>
-							)}
+					<div class="card-item__title">
+						<div class="card-item__heading">
+							<NameHeading class="display card-item__name">{card.name}</NameHeading>
+							{card.kind && <span class="card-item__kind">{card.kind}</span>}
 						</div>
-					)}
-					<NameHeading class="display card-item__name">{card.name}</NameHeading>
+						{card.logo && (
+							<span class="card-item__logo">
+								<Image image={card.logo} alt="" sizes="(min-width: 960px) 160px, 120px" />
+							</span>
+						)}
+					</div>
 					{card.description.map((paragraph) => (
 						<p class="card-item__description">{paragraph}</p>
 					))}
@@ -110,42 +110,56 @@ const cards = rawCards.map((card) => {
 		border-radius: 24px;
 	}
 
-	.card-item__head {
+	/* Title row, laid out like Pricing's price row: the kind follows the
+	   title on its baseline where the period would be, and the logo sits at
+	   the end, one title line tall. The title and kind wrap inside their own
+	   box, so a long title never pushes the logo onto a new line. */
+	.card-item__title {
+		--title-size: clamp(44px, 4.2vw, 58px);
+		--title-line: calc(var(--title-size) * 1.05);
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		/* The logo height, so names line up across cards with and without one */
-		min-height: 44px;
-		margin-block-end: 20px;
+		align-items: flex-start;
+		gap: 16px;
+	}
+
+	.card-item__heading {
+		display: flex;
+		flex: 1;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 8px;
+		min-width: 0;
+	}
+
+	/* break-word, not anywhere: a title only breaks inside a word that is
+	   wider than the whole card, so a logo beside it can't split short names */
+	.card-item__name {
+		max-width: 100%;
+		font-size: var(--title-size);
+		line-height: 1.05;
+		overflow-wrap: break-word;
 	}
 
 	.card-item__kind {
-		font-size: 15px;
-		line-height: 1.4;
-		color: var(--color-text-secondary);
+		font-size: 14px;
+		color: var(--color-muted);
 	}
 
 	.card-item__logo {
 		display: inline-flex;
 		flex-shrink: 0;
+		align-self: flex-start;
 		margin-inline-start: auto;
 	}
 
-	/* Original colours, at a fixed height: app icons sit as rounded squares,
-	   wider wordmarks keep their proportions up to 120px */
+	/* Original colours: app icons sit as rounded squares, wider wordmarks
+	   keep their proportions up to 160px */
 	.card-item__logo :global(img) {
 		width: auto;
-		max-width: 120px;
-		height: 44px;
+		max-width: 160px;
+		height: var(--title-line);
 		object-fit: contain;
-		border-radius: 10px;
-	}
-
-	.card-item__name {
-		font-size: clamp(44px, 4.2vw, 58px);
-		line-height: 1.05;
-		overflow-wrap: anywhere;
+		border-radius: calc(var(--title-line) * 0.22);
 	}
 
 	.card-item__description {
