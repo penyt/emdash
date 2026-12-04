@@ -1,0 +1,299 @@
+---
+/**
+ * Article block: the official blog template's post layout as a block.
+ * One Portable Text body in a reading column, with a left rail for the
+ * published date and an "On this page" list built from the body's h2/h3
+ * headings, and a right rail with the blog's categories and tags.
+ *
+ * From 1100px the three columns sit side by side and both rails stick
+ * below the header. Narrower, the date sits above the body, the table of
+ * contents is hidden (as in the original), and the categories and tags
+ * follow the body.
+ */
+import { getTaxonomyTermsWithCacheHint, type TaxonomyTerm } from "emdash";
+import { PortableText, type BlockComponentProps } from "emdash/ui";
+import type { PageContentBlock } from "../../../emdash-env";
+import { formatDate } from "../../utils/locale";
+import "../../styles/blog.css";
+
+type ArticleBlock = Extract<PageContentBlock, { _type: "marketing_article" }>;
+type Props = BlockComponentProps<ArticleBlock>;
+
+const { value, blockKey } = Astro.props;
+const { anchor_id, body } = value;
+
+const publishedAt = Astro.locals.blocksPage?.publishedAt ?? null;
+
+const [categoryTerms, tagTerms] = await Promise.all([
+	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	getTaxonomyTermsWithCacheHint("tag", { includeCounts: false }),
+]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(categoryTerms.cacheHint);
+	Astro.cache.set(tagTerms.cacheHint);
+}
+
+// Every term, like the /blog filters. Categories can nest; list them flat.
+// (Entry counts aren't used: on sites whose posts were tagged before EmDash
+// tracked publish state on assignments, they read 0 for published posts.)
+const flatten = (terms: TaxonomyTerm[]): TaxonomyTerm[] =>
+	terms.flatMap((term) => [term, ...flatten(term.children)]);
+const categories = flatten(categoryTerms.data);
+const tags = flatten(tagTerms.data);
+
+// The script below builds the table of contents and has the final say; this
+// guess keeps the rail from shifting when the page loads.
+const hasHeadings = (body ?? []).some(
+	(block) =>
+		block._type === "block" && "style" in block && (block.style === "h2" || block.style === "h3"),
+);
+---
+
+<section id={anchor_id || undefined} class="container section article" data-article={blockKey}>
+	<div class="article__meta">
+		{
+			publishedAt && (
+				<dl class="article__facts">
+					<div>
+						<dt class="eyebrow">Published</dt>
+						<dd>
+							<time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, "long")}</time>
+						</dd>
+					</div>
+				</dl>
+			)
+		}
+		<nav class="toc" aria-label="On this page" hidden={!hasHeadings} data-toc>
+			<p class="eyebrow toc__title" aria-hidden="true">On this page</p>
+			<ol class="toc__list" role="list" data-toc-list></ol>
+		</nav>
+	</div>
+
+	<div class="article__main prose" data-article-body>
+		<PortableText value={body} />
+	</div>
+
+	{
+		(categories.length > 0 || tags.length > 0) && (
+			<aside class="article__rail" aria-label="Blog topics">
+				{categories.length > 0 && (
+					<nav class="article__terms" aria-label="Categories">
+						<p class="eyebrow" aria-hidden="true">
+							Categories
+						</p>
+						<ul class="article__categories" role="list">
+							{categories.map((term) => (
+								<li>
+									<a href={`/blog/category/${term.slug}`}>{term.label}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)}
+				{tags.length > 0 && (
+					<nav class="article__terms" aria-label="Tags">
+						<p class="eyebrow" aria-hidden="true">
+							Tags
+						</p>
+						<ul class="tag-list" role="list">
+							{tags.map((term) => (
+								<li>
+									<a href={`/blog/tag/${term.slug}`} class="tag-chip">
+										{term.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)}
+			</aside>
+		)
+	}
+</section>
+
+<script>
+	// Build each Article block's table of contents from its body's h2/h3
+	// headings, and mark the heading currently in view.
+	for (const article of document.querySelectorAll<HTMLElement>("[data-article]")) {
+		const body = article.querySelector("[data-article-body]");
+		const toc = article.querySelector<HTMLElement>("[data-toc]");
+		const list = article.querySelector("[data-toc-list]");
+		if (!body || !toc || !list) continue;
+
+		const headings = [...body.querySelectorAll<HTMLHeadingElement>("h2, h3")];
+		toc.hidden = headings.length === 0;
+		if (headings.length === 0) continue;
+
+		const used = new Set<string>();
+		const links = new Map<Element, HTMLAnchorElement>();
+		headings.forEach((heading, index) => {
+			if (!heading.id) {
+				// Readable ids from the heading text (Chinese included), unique on the page
+				const base =
+					(heading.textContent ?? "")
+						.trim()
+						.toLowerCase()
+						.replace(/[^\p{L}\p{N}]+/gu, "-")
+						.replace(/^-+|-+$/g, "") || `section-${index + 1}`;
+				let id = base;
+				for (let n = 2; used.has(id) || document.getElementById(id); n++) id = `${base}-${n}`;
+				heading.id = id;
+			}
+			used.add(heading.id);
+
+			const item = document.createElement("li");
+			item.className = heading.tagName === "H3" ? "toc__item toc__item--nested" : "toc__item";
+			const link = document.createElement("a");
+			link.href = `#${encodeURIComponent(heading.id)}`;
+			link.className = "toc__link";
+			link.textContent = heading.textContent;
+			item.append(link);
+			list.append(item);
+			links.set(heading, link);
+		});
+
+		const setCurrent = (link: HTMLAnchorElement) => {
+			for (const other of links.values()) other.removeAttribute("aria-current");
+			link.setAttribute("aria-current", "true");
+		};
+		const first = links.values().next().value;
+		if (first) setCurrent(first);
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					const link = links.get(entry.target);
+					if (link && entry.isIntersecting) setCurrent(link);
+				}
+			},
+			{ rootMargin: "-100px 0px -75% 0px" },
+		);
+		for (const heading of headings) observer.observe(heading);
+	}
+</script>
+
+<style>
+	/* Narrow screens: one column, the date above the body, topics after it */
+	.article {
+		display: grid;
+		grid-template-columns: minmax(0, 68ch);
+		gap: 40px;
+	}
+
+	.article__main :global(:is(h2, h3)) {
+		scroll-margin-top: 104px;
+	}
+
+	.article__facts dt {
+		margin-block-end: 6px;
+	}
+
+	.article__facts dd {
+		font-size: 15px;
+		color: var(--color-text);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.toc {
+		display: none;
+	}
+
+	.toc__title {
+		margin-block-end: 12px;
+	}
+
+	.toc__list {
+		list-style: none;
+	}
+
+	.toc :global(.toc__link) {
+		display: block;
+		padding-block: 5px;
+		padding-inline: 12px 0;
+		border-inline-start: 2px solid var(--color-border);
+		color: var(--color-muted);
+		font-size: 14px;
+		line-height: 1.4;
+		text-decoration: none;
+		transition:
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	.toc :global(.toc__item--nested .toc__link) {
+		padding-inline-start: 24px;
+	}
+
+	.toc :global(.toc__link:hover) {
+		color: var(--color-text);
+	}
+
+	.toc :global(.toc__link[aria-current="true"]) {
+		border-inline-start-color: var(--color-text);
+		color: var(--color-text);
+	}
+
+	.article__rail {
+		display: grid;
+		gap: 32px;
+		align-content: start;
+	}
+
+	.article__terms .eyebrow {
+		margin-block-end: 12px;
+	}
+
+	.article__categories {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+	}
+
+	.article__categories a {
+		color: var(--color-text);
+		font-size: 15px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.article__categories a:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* Wide screens: meta rail, reading column, topics rail */
+	@media (min-width: 1100px) {
+		.article {
+			grid-template-columns:
+				minmax(9rem, 13rem)
+				minmax(0, 68ch)
+				minmax(10rem, 15rem);
+			justify-content: space-between;
+			align-items: start;
+			gap: 40px clamp(24px, 3vw, 48px);
+		}
+
+		.article__meta,
+		.article__rail {
+			position: sticky;
+			top: 104px;
+			max-height: calc(100dvh - 128px);
+			overflow-y: auto;
+			scrollbar-width: thin;
+		}
+
+		.article__meta {
+			display: grid;
+			gap: 40px;
+			align-content: start;
+		}
+
+		.toc {
+			display: block;
+		}
+
+		.toc[hidden] {
+			display: none;
+		}
+	}
+</style>

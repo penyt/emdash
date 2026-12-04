@@ -164,7 +164,17 @@ export interface PageContentMarketingCardsV1Block {
 
 export type PageContentMarketingCardsBlock = PageContentMarketingCardsV1Block;
 
-export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock | PageContentMarketingCardsBlock;
+export interface PageContentMarketingArticleV1Block {
+  _type: "marketing_article";
+  _version: 1;
+  _key: string;
+  "body": PortableTextBlock[];
+  "anchor_id"?: string | null;
+}
+
+export type PageContentMarketingArticleBlock = PageContentMarketingArticleV1Block;
+
+export type PageContentBlock = PageContentMarketingHeroBlock | PageContentMarketingFeaturesBlock | PageContentMarketingTestimonialsBlock | PageContentMarketingPricingBlock | PageContentMarketingFaqBlock | PageContentMarketingLogosBlock | PageContentMarketingSplitBlock | PageContentMarketingStatsBlock | PageContentMarketingCtaBlock | PageContentMarketingContactBlock | PageContentMarketingTextBlock | PageContentMarketingCardsBlock | PageContentMarketingArticleBlock;
 
 export interface Page {
   id: string;

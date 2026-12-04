@@ -1,6 +1,7 @@
 ---
 import { Blocks, defineBlockComponents } from "emdash/ui";
 import type { PageContentBlock } from "../../emdash-env";
+import Article from "./blocks/Article.astro";
 import CTA from "./blocks/CTA.astro";
 import Contact from "./blocks/Contact.astro";
 import FAQ from "./blocks/FAQ.astro";
@@ -16,9 +17,15 @@ import Text from "./blocks/Text.astro";
 
 interface Props {
 	value?: PageContentBlock[] | null;
+	/** When the page was first published, shown by the Article block. */
+	publishedAt?: Date | null;
 }
 
-const { value } = Astro.props;
+const { value, publishedAt = null } = Astro.props;
+
+// Block components only receive their own value, so page details they show
+// travel through Astro.locals (see src/locals.d.ts).
+Astro.locals.blocksPage = { publishedAt };
 
 const marketingComponents = defineBlockComponents<PageContentBlock>({
 	marketing_hero: Hero,
@@ -33,6 +40,7 @@ const marketingComponents = defineBlockComponents<PageContentBlock>({
 	marketing_contact: Contact,
 	marketing_text: Text,
 	marketing_cards: Cards,
+	marketing_article: Article,
 });
 ---
 

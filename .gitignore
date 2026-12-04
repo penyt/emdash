@@ -9,6 +9,7 @@ dist/
 .emdash/migrations.json
 
 # Data
+data-*
 data/
 data.db
 data.db-*
