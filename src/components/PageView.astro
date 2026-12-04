@@ -27,7 +27,7 @@ const hasHero = blocks.some((block) => block._type === "marketing_hero");
 				</header>
 			)}
 			<div class="page-blocks" {...page.edit.content}>
-				<MarketingBlocks value={blocks} publishedAt={page.data.publishedAt} />
+				<MarketingBlocks value={blocks} />
 			</div>
 		</>
 	) : (

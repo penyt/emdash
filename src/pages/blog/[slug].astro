@@ -3,8 +3,12 @@
  * /blog/{slug} — one post.
  * Ported from the official blog template's src/pages/posts/[slug].astro:
  * the same queries (entry, SEO, bylines, tags, related posts), comments, and
- * the sidebar widget area. The markup and styles are rebuilt on this site's
- * layout classes; the template's script-built table of contents is left out.
+ * the template's rail beside the body. From 1100px a right rail holds the
+ * published date, an "On this page" list built from the body's h2/h3
+ * headings, and the blog's categories and tags, marking this post's own.
+ * Narrower, the rail moves below the post and shows only the categories
+ * and tags: the header already has the date, and the contents are hidden.
+ * The markup and styles are rebuilt on this site's layout classes.
  */
 import {
 	decodeSlug,
@@ -12,8 +16,10 @@ import {
 	getEmDashCollection,
 	getEmDashEntry,
 	getSeoMeta,
+	getTaxonomyTermsWithCacheHint,
+	type TaxonomyTerm,
 } from "emdash";
-import { Image, PortableText, WidgetArea } from "emdash/ui";
+import { Image, PortableText } from "emdash/ui";
 import { CommentForm, Comments } from "emdash/ui/comments";
 import Base from "../../layouts/Base.astro";
 import Byline from "../../components/blog/Byline.astro";
@@ -73,6 +79,30 @@ const { entries: recentPosts, cacheHint: recentCacheHint } = await getEmDashColl
 });
 if (Astro.cache?.enabled) Astro.cache.set(recentCacheHint);
 const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
+
+// Every category and tag for the rail, like the /blog filters.
+// Categories can nest; list them flat.
+const [allCategories, allTags] = await Promise.all([
+	getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+	getTaxonomyTermsWithCacheHint("tag", { includeCounts: false }),
+]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(allCategories.cacheHint);
+	Astro.cache.set(allTags.cacheHint);
+}
+const flatten = (terms: TaxonomyTerm[]): TaxonomyTerm[] =>
+	terms.flatMap((term) => [term, ...flatten(term.children)]);
+const railCategories = flatten(allCategories.data);
+const railTags = flatten(allTags.data);
+const ownCategories = new Set(categories.map((term) => term.slug));
+const ownTags = new Set(tags.map((term) => term.slug));
+
+// The script below builds the table of contents and has the final say; this
+// guess keeps the rail from shifting when the page loads.
+const hasHeadings = (post.data.content ?? []).some(
+	(block) =>
+		block._type === "block" && "style" in block && (block.style === "h2" || block.style === "h3"),
+);
 ---
 
 <Base
@@ -143,23 +173,9 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 
 		<div class="container section post-layout">
 			<div class="post-main">
-				<div class="prose">
+				<div class="prose" data-post-content>
 					<PortableText value={post.data.content} />
 				</div>
-
-				{
-					tags.length > 0 && (
-						<ul class="tag-list post-tags" aria-label="Tags">
-							{tags.map((tag) => (
-								<li>
-									<a href={`/blog/tag/${tag.slug}`} class="tag-chip">
-										{tag.label}
-									</a>
-								</li>
-							))}
-						</ul>
-					)
-				}
 
 				{
 					commentsEnabled && (
@@ -174,8 +190,62 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 				}
 			</div>
 
-			<aside class="post-aside" aria-label="More from the blog">
-				<WidgetArea name="sidebar" class="post-widgets" />
+			<aside class="post-rail" aria-label="About this post">
+				{
+					publishedAt && (
+						<dl class="post-facts">
+							<div>
+								<dt class="eyebrow">Published</dt>
+								<dd>
+									<time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, "long")}</time>
+								</dd>
+							</div>
+						</dl>
+					)
+				}
+				<nav class="toc" aria-label="On this page" hidden={!hasHeadings} data-toc>
+					<p class="eyebrow toc__title" aria-hidden="true">On this page</p>
+					<ol class="toc__list" role="list" data-toc-list></ol>
+				</nav>
+				{railCategories.length > 0 && (
+					<nav class="post-terms" aria-label="Categories">
+						<p class="eyebrow" aria-hidden="true">
+							Categories
+						</p>
+						<ul class="post-categories" role="list">
+							{railCategories.map((term) => (
+								<li>
+									<a
+										href={`/blog/category/${term.slug}`}
+										aria-current={ownCategories.has(term.slug) ? "true" : undefined}
+									>
+										{term.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)}
+				{railTags.length > 0 && (
+					<nav class="post-terms" aria-label="Tags">
+						<p class="eyebrow" aria-hidden="true">
+							Tags
+						</p>
+						<ul class="tag-list" role="list">
+							{railTags.map((term) => (
+								<li>
+									<a
+										href={`/blog/tag/${term.slug}`}
+										class="tag-chip"
+										aria-current={ownTags.has(term.slug) ? "true" : undefined}
+									>
+										{term.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)}
 			</aside>
 		</div>
 	</article>
@@ -199,6 +269,62 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 			</section>
 		)
 	}
+
+	<script>
+		// Build the table of contents from the body's h2/h3 headings, and mark
+		// the heading currently in view.
+		const body = document.querySelector("[data-post-content]");
+		const toc = document.querySelector<HTMLElement>("[data-toc]");
+		const list = document.querySelector("[data-toc-list]");
+		if (body && toc && list) {
+			const headings = [...body.querySelectorAll<HTMLHeadingElement>("h2, h3")];
+			toc.hidden = headings.length === 0;
+
+			const links = new Map<Element, HTMLAnchorElement>();
+			headings.forEach((heading, index) => {
+				if (!heading.id) {
+					// Readable ids from the heading text (Chinese included), unique on the page
+					const base =
+						(heading.textContent ?? "")
+							.trim()
+							.toLowerCase()
+							.replace(/[^\p{L}\p{N}]+/gu, "-")
+							.replace(/^-+|-+$/g, "") || `section-${index + 1}`;
+					let id = base;
+					for (let n = 2; document.getElementById(id); n++) id = `${base}-${n}`;
+					heading.id = id;
+				}
+
+				const item = document.createElement("li");
+				item.className = heading.tagName === "H3" ? "toc__item toc__item--nested" : "toc__item";
+				const link = document.createElement("a");
+				link.href = `#${encodeURIComponent(heading.id)}`;
+				link.className = "toc__link";
+				link.textContent = heading.textContent;
+				item.append(link);
+				list.append(item);
+				links.set(heading, link);
+			});
+
+			const setCurrent = (link: HTMLAnchorElement) => {
+				for (const other of links.values()) other.removeAttribute("aria-current");
+				link.setAttribute("aria-current", "true");
+			};
+			const first = links.values().next().value;
+			if (first) setCurrent(first);
+
+			const observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						const link = links.get(entry.target);
+						if (link && entry.isIntersecting) setCurrent(link);
+					}
+				},
+				{ rootMargin: "-100px 0px -75% 0px" },
+			);
+			for (const heading of headings) observer.observe(heading);
+		}
+	</script>
 </Base>
 
 <style>
@@ -264,19 +390,32 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 		object-fit: cover;
 	}
 
+	/* Narrow screens: the rail follows the post and shows only the
+	   categories and tags. The header already shows the date, and the
+	   table of contents is hidden, as in the original template. */
 	.post-layout {
 		display: grid;
-		grid-template-columns: minmax(0, 68ch) minmax(0, 300px);
-		justify-content: space-between;
-		gap: 64px;
+		grid-template-columns: minmax(0, 68ch);
+		gap: 56px;
+	}
+
+	.post-rail {
+		display: grid;
+		gap: 32px;
+		align-content: start;
+	}
+
+	.post-facts,
+	.toc {
+		display: none;
 	}
 
 	.post-main {
 		min-width: 0;
 	}
 
-	.post-tags {
-		margin-block-start: 40px;
+	.post-main :global(:is(h2, h3)) {
+		scroll-margin-top: 104px;
 	}
 
 	.post-comments {
@@ -291,49 +430,111 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 		font-weight: var(--font-weight-heading);
 	}
 
-	.post-aside {
-		position: sticky;
-		top: 104px;
-		align-self: start;
+	/* Rail: published date, table of contents, categories and tags */
+	.post-facts dt {
+		margin-block-end: 6px;
 	}
 
-	/* Widget markup comes from EmDash, so these selectors are global */
-	.post-aside :global(.post-widgets) {
-		display: grid;
-		gap: 32px;
-	}
-
-	.post-aside :global(.widget__title) {
-		margin-block-end: 12px;
-		font-family: var(--font-heading);
-		font-size: 14px;
-		font-weight: var(--font-weight-heading);
-		color: var(--color-muted);
-	}
-
-	.post-aside :global(.widget ul) {
-		display: grid;
-		gap: 12px;
-	}
-
-	.post-aside :global(.widget a) {
+	.post-facts dd {
+		font-size: 15px;
 		color: var(--color-text);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.toc__title {
+		margin-block-end: 12px;
+	}
+
+	.toc__list {
+		list-style: none;
+	}
+
+	.toc :global(.toc__link) {
+		display: block;
+		padding-block: 5px;
+		padding-inline: 12px 0;
+		border-inline-start: 2px solid var(--color-border);
+		color: var(--color-muted);
+		font-size: 14px;
+		line-height: 1.4;
+		text-decoration: none;
+		transition:
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	.toc :global(.toc__item--nested .toc__link) {
+		padding-inline-start: 24px;
+	}
+
+	.toc :global(.toc__link:hover) {
+		color: var(--color-text);
+	}
+
+	.toc :global(.toc__link[aria-current="true"]) {
+		border-inline-start-color: var(--color-text);
+		color: var(--color-text);
+	}
+
+	/* Every category and tag, this post's own marked */
+	.post-terms .eyebrow {
+		margin-block-end: 12px;
+	}
+
+	.post-categories {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+	}
+
+	.post-categories a {
+		color: var(--color-text-secondary);
 		font-size: 15px;
 		font-weight: 500;
-		line-height: 1.4;
 		text-decoration: none;
 	}
 
-	.post-aside :global(.widget a:hover) {
+	.post-categories a:hover,
+	.post-categories a[aria-current] {
+		color: var(--color-text);
+	}
+
+	.post-categories a:hover {
 		text-decoration: underline;
 		text-underline-offset: 3px;
 	}
 
-	.post-aside :global(.widget time) {
-		display: block;
-		margin-block-start: 2px;
-		color: var(--color-muted);
-		font-size: 13px;
+	/* Wide screens: the rail beside the body, sticking below the header */
+	@media (min-width: 1100px) {
+		.post-layout {
+			grid-template-columns: minmax(0, 68ch) minmax(11rem, 15rem);
+			justify-content: space-between;
+			align-items: start;
+			gap: 40px clamp(48px, 6vw, 96px);
+		}
+
+		.post-rail {
+			gap: 40px;
+			position: sticky;
+			top: 104px;
+			max-height: calc(100dvh - 128px);
+			overflow-y: auto;
+			scrollbar-width: thin;
+		}
+
+		.post-facts,
+		.toc {
+			display: block;
+		}
+
+		.toc[hidden] {
+			display: none;
+		}
+
+		/* The rail shows the date */
+		.post-header__dateline time {
+			display: none;
+		}
 	}
 
 	.related__head {
@@ -345,14 +546,4 @@ const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
 		margin-block-end: 40px;
 	}
 
-	@media (max-width: 960px) {
-		.post-layout {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 48px;
-		}
-
-		.post-aside {
-			position: static;
-		}
-	}
 </style>

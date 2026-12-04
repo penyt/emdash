@@ -638,35 +638,6 @@
 					]
 				}
 			]
-		},
-		{
-			"slug": "marketing_article",
-			"label": "Article",
-			"description": "A long article with the published date and a table of contents beside it, and the blog's categories and tags on the other side",
-			"icon": "newspaper",
-			"category": "Marketing",
-			"currentVersion": 1,
-			"versions": [
-				{
-					"version": 1,
-					"fields": [
-						{
-							"slug": "body",
-							"label": "Body (its headings build the On this page list)",
-							"type": "portableText",
-							"required": true
-						},
-						{
-							"slug": "anchor_id",
-							"label": "Section ID (lowercase, for links like /#article)",
-							"type": "string",
-							"validation": {
-								"pattern": "^(?:$|[a-z][a-z0-9_-]*)$"
-							}
-						}
-					]
-				}
-			]
 		}
 	],
 	"collections": [
@@ -700,8 +671,7 @@
 							"marketing_cta",
 							"marketing_contact",
 							"marketing_text",
-							"marketing_cards",
-							"marketing_article"
+							"marketing_cards"
 						],
 						"maxItems": 20
 					}
